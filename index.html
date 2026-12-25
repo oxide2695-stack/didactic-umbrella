@@ -651,11 +651,6 @@ if (curLvl > 0) {
   lv = curLvl <= 7 ? 'easy' : (curLvl <= 14 ? 'med' : 'hard');
   beginTest('solo');
 }
-  let TOTAL = 30, curLvl = Number(new URLSearchParams(location.search).get('lvl') || 0);
-if (curLvl > 0) {
-  lv = curLvl <= 7 ? 'easy' : (curLvl <= 14 ? 'med' : 'hard');
-  beginTest('solo');
-}
   loop(performance.now());
 </script>
 </body>
