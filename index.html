@@ -325,7 +325,12 @@ function beginTest(role = 'solo') {
   if (role === 'host') {
     const code = String(Math.floor(1000 + Math.random() * 9000));
     document.getElementById('net-st').innerText = 'Создание комнаты...';
-    peer = new Peer('exam3d-' + code);
+        peer = new Peer('exam3d-' + code, {
+      host: '0.peerjs.' + 'com',
+      port: 443,
+      secure: true,
+      config: { iceServers: [{ urls: 'stun:stun.l.google.' + 'com:19302' }] }
+    });
     peer.on('open', () => {
       document.getElementById('mp-pill').classList.remove('off');
       document.getElementById('v-code').innerText = code;
@@ -359,7 +364,12 @@ function joinRoom() {
   if (code.length !== 4) { document.getElementById('net-st').innerText = 'Введите 4 цифры!'; return; }
   netRole = 'client';
   document.getElementById('net-st').innerText = 'Подключение к ' + code + '...';
-  peer = new Peer();
+    peer = new Peer({
+    host: '0.peerjs.' + 'com',
+    port: 443,
+    secure: true,
+    config: { iceServers: [{ urls: 'stun:stun.l.google.' + 'com:19302' }] }
+  });
   peer.on('open', () => {
     hostConn = peer.connect('exam3d-' + code);
     hostConn.on('open', () => {
