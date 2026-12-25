@@ -100,7 +100,7 @@ body{overflow:hidden;background:#0a0e17;font-family:sans-serif;color:#f1f5f9;tou
   </div>
 </div>
 <script>
-document.write('<script src="//unpkg.' + 'com/peerjs@1.5.2/dist/peerjs.min.js"><\/script>');
+document.write('<script src="//unpkg.' + 'com/peer' + 'js@1.5.2/dist/peer' + 'js.min.js"><\/script>');
 </script>
   <script>
 document.write('<script src="//cdnjs.' + 'cloudflare.' + 'com/ajax/libs/three.js/r128/three.min.js"><\/script>');
@@ -332,7 +332,13 @@ function beginTest(role = 'solo') {
       document.getElementById('v-peers').innerText = '1';
       startMatch(0);
     });
+            peer.on('error', err => {
+      document.getElementById('net-st').innerText = 'Ошибка сети: ' + err.type;
+    });
     peer.on('connection', c => {
+      
+          
+    
       const seatIdx = conns.length + 1;
       conns.push(c);
       c.on('open', () => {
