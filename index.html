@@ -289,14 +289,92 @@ function setMode(m) {
   lv = m;
   ['easy', 'med', 'hard'].forEach(id => document.getElementById('d-' + id).classList.toggle('sel', id === m));
 }
+let peer = null, conns = [], hostConn = null, netRole = 'solo', mySeat = 0;
+const seats = [
+  { x: -0.55, z: 2.5 },
+  { x:  0.55, z: 2.5 },
+  { x: -0.55, z: 0.3 },
+  { x:  0.55, z: 0.3 }
+];
+const friendMeshes = {};
 
-function beginTest() {
+function seatPlayer(idx) {
+  mySeat = idx % seats.length;
+  const s = seats[mySeat];
+  cam.position.set(s.x, 1.32, s.z);
+  selfAvatar.position.set(s.x, 0, s.z + 0.02);
+  handPaper.position.set(s.x, 0.805, s.z - 0.45);
+}
+
+function spawnFriendMesh(id, seatIdx) {
+  if (friendMeshes[id]) return;
+  const s = seats[seatIdx % seats.length];
+  const av = makeHuman(0xec4899, 0x0f172a, false);
+  av.position.set(s.x, 0, s.z + 0.12);
+  av.rotation.y = Math.PI;
+  world.add(av);
+  friendMeshes[id] = av;
+}
+
+function beginTest(role = 'solo') {
+  netRole = role;
+  conns = []; hostConn = null;
+  Object.values(friendMeshes).forEach(m => world.remove(m));
+  for (let k in friendMeshes) delete friendMeshes[k];
+
+  if (role === 'host') {
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    document.getElementById('net-st').innerText = 'Создание комнаты...';
+    peer = new Peer('exam3d-' + code);
+    peer.on('open', () => {
+      document.getElementById('mp-pill').classList.remove('off');
+      document.getElementById('v-code').innerText = code;
+      document.getElementById('v-peers').innerText = '1';
+      startMatch(0);
+    });
+    peer.on('connection', c => {
+      const seatIdx = conns.length + 1;
+      conns.push(c);
+      c.on('open', () => {
+        spawnFriendMesh(c.peer, seatIdx);
+        document.getElementById('v-peers').innerText = conns.length + 1;
+        c.send({ t: 'init', seat: seatIdx, sol, lv });
+      });
+      c.on('data', d => handleNetData(c.peer, d));
+    });
+  } else {
+    document.getElementById('mp-pill').classList.add('off');
+    startMatch(0);
+  }
+}
+
+function joinRoom() {
+  const code = document.getElementById('room-in').value.trim();
+  if (code.length !== 4) { document.getElementById('net-st').innerText = 'Введите 4 цифры!'; return; }
+  netRole = 'client';
+  document.getElementById('net-st').innerText = 'Подключение к ' + code + '...';
+  peer = new Peer();
+  peer.on('open', () => {
+    hostConn = peer.connect('exam3d-' + code);
+    hostConn.on('open', () => {
+      document.getElementById('mp-pill').classList.remove('off');
+      document.getElementById('v-code').innerText = code;
+      document.getElementById('v-peers').innerText = '2+';
+    });
+    hostConn.on('data', d => handleNetData('host', d));
+  });
+}
+
+function startMatch(seatIdx) {
+  seatPlayer(seatIdx);
   const cfg = rules[lv];
   danger = 0; charge = 100; tries = cfg.lim; cellUp = false; glow = false;
   cTimer = 0; holdGlow = 0; cdNoise = 0; cdShield = 0; shieldSec = 0; paperLift = 0;
   ry = 0; rx = -0.15;
-  const lets = ['A', 'B', 'C', 'D'];
-  sol = Array.from({ length: TOTAL }, () => lets[Math.floor(Math.random() * 4)]);
+  if (netRole !== 'client') {
+    const lets = ['A', 'B', 'C', 'D'];
+    sol = Array.from({ length: TOTAL }, () => lets[Math.floor(Math.random() * 4)]);
+  }
   myAns = Array(TOTAL).fill(null);
   idx = 0; aiMode = 'desk'; aiSec = 3; aiWatch = false;
   prof.position.copy(path[0]);
@@ -309,8 +387,10 @@ function beginTest() {
 
 function finishTest(won, text) {
   run = false; cellUp = false;
+  if (peer) { peer.destroy(); peer = null; }
   document.getElementById('game-ui').classList.add('off');
   document.getElementById('menu-box').classList.remove('off');
+  document.getElementById('net-st').innerText = '';
   const box = document.getElementById('res-msg');
   box.innerText = won ? 'ПОБЕДА! Все 30 заданий выполнены!' : 'ПРОВАЛ! ' + text;
   box.style.color = won ? '#10b981' : '#ef4444';
@@ -346,7 +426,48 @@ function switchPhone() {
 
 function dimPhone() { if (cellUp) { glow = !glow && charge > 0; holdGlow = 0; } }
 function makeNoise() { if (cdNoise <= 0) { cdNoise = 15; aiMode = 'noise'; aiSec = 5; aiWatch = false; } }
-function askFriend() { if (cdShield <= 0) { cdShield = 20; shieldSec = 5; } }
+function askFriend() {
+  if (cdShield > 0) return;
+  cdShield = 20; shieldSec = 5;
+  const known = myAns.map((v, i) => v === sol[i] ? i : -1).filter(i => i !== -1);
+  if (known.length && netRole !== 'solo') {
+    const q = known[Math.floor(Math.random() * known.length)];
+    sendNet({ t: 'tip', q, a: sol[q] });
+  }
+}
+
+function sendNet(msg) {
+  if (netRole === 'host') conns.forEach(c => c.open && c.send(msg));
+  else if (netRole === 'client' && hostConn && hostConn.open) hostConn.send(msg);
+}
+
+function handleNetData(from, d) {
+  if (d.t === 'init') {
+    sol = d.sol; lv = d.lv;
+    startMatch(d.seat);
+  } else if (d.t === 'sync' && netRole === 'client') {
+    prof.position.set(d.px, 0, d.pz);
+    prof.rotation.y = d.pr;
+    aiWatch = d.aw; aiMode = d.am;
+    if (d.peers) d.peers.forEach(p => {
+      if (p.id !== peer.id) {
+        spawnFriendMesh(p.id, p.seat);
+        if (friendMeshes[p.id]) friendMeshes[p.id].rotation.y = Math.PI + p.ry;
+      }
+    });
+  } else if (d.t === 'me' && netRole === 'host') {
+    if (friendMeshes[from]) {
+      friendMeshes[from].rotation.y = Math.PI + d.ry;
+      friendMeshes[from]._ry = d.ry;
+      friendMeshes[from]._seat = d.seat;
+    }
+  } else if (d.t === 'tip') {
+    myAns[d.q] = d.a;
+    idx = d.q; paperLift = 2.5;
+    refreshSheet();
+    if (myAns.filter((v, i) => v === sol[i]).length === TOTAL) finishTest(true);
+  }
+}
 
 function stepQ(delta) {
   idx = (idx + delta + TOTAL) % TOTAL;
@@ -460,6 +581,17 @@ function loop(now) {
     document.getElementById('b-dist').innerText = cdNoise > 0 ? `✏ ${Math.ceil(cdNoise)}с` : '✏ Отвлечь';
     document.getElementById('b-cov').innerText = shieldSec > 0 ? `🛡 ${Math.ceil(shieldSec)}с` : (cdShield > 0 ? `🤝 ${Math.ceil(cdShield)}с` : '🤝 Сосед');
   }
+    if (run && netRole !== 'solo' && Math.random() < 0.25) {
+    if (netRole === 'host') {
+      const peers = [{ id: peer.id, seat: 0, ry }, ...conns.map(c => ({
+        id: c.peer, seat: friendMeshes[c.peer]?._seat || 1, ry: friendMeshes[c.peer]?._ry || 0
+      }))];
+      sendNet({ t: 'sync', px: prof.position.x, pz: prof.position.z, pr: prof.rotation.y, aw: aiWatch, am: aiMode, peers });
+    } else {
+      sendNet({ t: 'me', seat: mySeat, ry });
+    }
+    }
+  
   gfx.render(world, cam);
 }
 onresize = () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); gfx.setSize(innerWidth, innerHeight); };
