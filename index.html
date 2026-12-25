@@ -180,17 +180,25 @@ function makeHuman(shirtCol, pantsCol, isTeacher) {
     hand.position.set(ax, arm.position.y - (isTeacher ? 0.24 : 0.18), isTeacher ? 0 : 0.32);
     grp.add(arm, hand);
   });
-
   [-0.12, 0.12].forEach(lx => {
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, isTeacher ? 0.78 : 0.46, 8), pants);
-    leg.position.set(lx, isTeacher ? 0.42 : 0.42, isTeacher ? 0 : -0.16);
+    leg.position.set(lx, isTeacher ? 0.42 : 0.46, isTeacher ? 0 : 0.16);
     if (!isTeacher) leg.rotation.x = Math.PI / 2;
-    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.42, 8), pants);
-    shin.position.set(lx, 0.22, isTeacher ? 0 : -0.36);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.44, 8), pants);
+    shin.position.set(lx, 0.24, isTeacher ? 0 : 0.36);
     const boot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.2), shoe);
-    boot.position.set(lx, 0.04, isTeacher ? 0.04 : -0.42);
+    boot.position.set(lx, 0.04, isTeacher ? 0.04 : 0.42);
     grp.add(leg, shin, boot);
   });
+
+  if (!isTeacher) {
+    const chairMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.42), chairMat);
+    seat.position.set(0, 0.41, 0.02);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.42, 0.05), chairMat);
+    back.position.set(0, 0.64, -0.18);
+    grp.add(seat, back);
+  }
   return grp;
 }
 const xCols = [-3.5, 0, 3.5], zRows = [-4.2, -2.0, 0.2, 2.4];
