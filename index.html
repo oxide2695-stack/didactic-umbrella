@@ -2,583 +2,372 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Списать на контрольной 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Экзамен 3D</title>
 <style>
-  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
-  body { overflow: hidden; background: #111; font-family: 'Segoe UI', sans-serif; color: #fff; touch-action: none; }
-  canvas { display: block; width: 100vw; height: 100vh; }
-
-  #rotate-lock {
-    display: none; position: fixed; inset: 0; background: #1a1a2e; z-index: 9999;
-    flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px;
-  }
-  @media (orientation: portrait) { #rotate-lock { display: flex; } }
-
-  .screen {
-    position: fixed; inset: 0; background: rgba(15, 20, 30, 0.92); z-index: 100;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px;
-  }
-  .hidden { display: none !important; }
-  h1 { font-size: 28px; color: #4cc9f0; text-transform: uppercase; letter-spacing: 1px; }
-  .box { background: rgba(255,255,255,0.08); padding: 15px 25px; border-radius: 12px; max-width: 520px; width: 100%; text-align: center; }
-  button {
-    background: #4361ee; color: #fff; border: none; padding: 10px 20px; border-radius: 8px;
-    font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.15s;
-  }
-  button:active { transform: scale(0.95); }
-  button.secondary { background: #3a3f58; }
-  button.success { background: #2a9d8f; }
-  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
-  .active-diff { outline: 3px solid #4cc9f0; background: #3f37c9; }
-</style>
-<style>
-  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
-  #look-zone { position: fixed; left: 0; top: 0; width: 50vw; height: 100vh; pointer-events: auto; z-index: 5; }
-
-  .top-bar {
-    position: absolute; top: 10px; left: 15px; right: 15px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
-  }
-  .stat-card { background: rgba(0,0,0,0.65); padding: 6px 12px; border-radius: 8px; font-size: 13px; border: 1px solid rgba(255,255,255,0.15); }
-  .bar-bg { width: 110px; height: 10px; background: #333; border-radius: 5px; overflow: hidden; margin-top: 4px; }
-  #sus-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffd166, #ef476f); transition: width 0.1s; }
-  #prog-fill { height: 100%; width: 0%; background: #06d6a0; transition: width 0.2s; }
-
-  #eye-indicator {
-    padding: 8px 14px; border-radius: 20px; font-weight: bold; font-size: 14px;
-    background: rgba(42, 157, 143, 0.8); transition: 0.2s;
-  }
-  #eye-indicator.danger { background: rgba(230, 57, 70, 0.95); animation: pulse 0.6s infinite; }
-  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-
-  #phone-ui {
-    position: absolute; bottom: 15px; left: 22%; transform: translateX(-50%);
-    width: 210px; height: 130px; background: #0d1b2a; border: 4px solid #415a77; border-radius: 16px;
-    padding: 10px; box-shadow: 0 0 25px rgba(76, 201, 240, 0.6); display: flex; flex-direction: column; justify-content: space-between;
-  }
-  #phone-ui.dimmed { background: #05080c; box-shadow: none; border-color: #222; }
-  #phone-screen-text { font-size: 15px; font-weight: bold; color: #4cc9f0; text-align: center; line-height: 1.4; }
-  #phone-timer-bar { height: 4px; background: #4cc9f0; width: 100%; }
-
-  .right-controls {
-    position: absolute; right: 15px; bottom: 15px; top: 65px; width: 44vw; max-width: 360px;
-    display: flex; flex-direction: column; justify-content: space-between; pointer-events: auto;
-  }
-  .exam-sheet {
-    background: #f8f9fa; color: #1d3557; padding: 10px; border-radius: 10px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.5); border-left: 5px solid #457b9d;
-  }
-  .exam-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; margin-bottom: 6px; font-size: 14px; }
-  .abcd-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .abcd-btn { background: #e9ecef; color: #1d3557; border: 2px solid #adb5bd; padding: 10px 0; font-size: 16px; }
-  .abcd-btn.solved { background: #06d6a0; color: #fff; border-color: #049a73; }
-
-  .action-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .action-btns button { padding: 10px 8px; font-size: 13px; }
-  #hint-desk { position: absolute; bottom: 15px; left: 15px; font-size: 12px; color: #ffd166; background: rgba(0,0,0,0.6); padding: 4px 8px; border-radius: 6px; }
-  #vignette { position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 0px rgba(230,57,70,0); transition: 0.2s; z-index: 8; }
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;margin:0;padding:0}
+body{overflow:hidden;background:#0a0e17;font-family:sans-serif;color:#f1f5f9;touch-action:none}
+#port-warn{display:none;position:fixed;inset:0;background:#0f172a;z-index:999;align-items:center;justify-content:center;text-align:center;padding:20px}
+@media(orientation:portrait){#port-warn{display:flex}}
+.modal{position:fixed;inset:0;background:rgba(10,14,23,.94);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+.off{display:none!important}
+.card{background:rgba(255,255,255,.07);padding:14px 20px;border-radius:12px;max-width:480px;width:100%;text-align:center}
+.btn{background:#2563eb;color:#fff;border:0;padding:10px 18px;border-radius:8px;font-weight:700;font-size:15px}
+.btn:active{transform:scale(.95)}
+.btn-g{background:#10b981}.btn-d{background:#334155}.sel{outline:2px solid #38bdf8;background:#1d4ed8}
+#swipe-pad{position:fixed;left:0;top:0;width:50vw;height:100vh;z-index:5}
+#topbar{position:fixed;top:8px;left:12px;right:12px;display:flex;justify-content:space-between;z-index:10;pointer-events:none}
+.pill{background:rgba(15,23,42,.8);padding:6px 10px;border-radius:8px;font-size:12px;border:1px solid #334155}
+.pbar{width:95px;height:8px;background:#1e293b;border-radius:4px;overflow:hidden;margin-top:3px}
+#f-prog{height:100%;width:0;background:#10b981}#f-risk{height:100%;width:0;background:#ef4444}
+#t-badge{padding:7px 12px;border-radius:16px;font-weight:700;font-size:13px;background:#059669}
+#t-badge.alert{background:#dc2626}
+#mob-card{position:fixed;bottom:14px;left:22%;transform:translateX(-50%);width:200px;height:125px;background:#020617;border:3px solid #38bdf8;border-radius:14px;padding:9px;z-index:12;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 0 20px rgba(56,189,248,.5)}
+#mob-card.dark{border-color:#1e293b;box-shadow:none}
+#mob-txt{font-size:14px;font-weight:700;color:#38bdf8;text-align:center;line-height:1.35}
+#mob-tbar{height:4px;background:#38bdf8;width:100%}
+#r-panel{position:fixed;right:12px;bottom:12px;top:58px;width:43vw;max-width:340px;display:flex;flex-direction:column;justify-content:space-between;z-index:15}
+.blank{background:#f8fafc;color:#0f172a;padding:9px;border-radius:10px;border-left:5px solid #0284c7}
+.b-head{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13px;margin-bottom:6px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.opt{background:#e2e8f0;color:#0f172a;border:2px solid #94a3b8;padding:9px 0;font-weight:700;border-radius:6px}
+.opt.ok{background:#10b981;color:#fff;border-color:#059669}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.acts button{padding:9px 6px;font-size:12px}
+#red-glow{position:fixed;inset:0;pointer-events:none;z-index:8}
 </style>
 </head>
 <body>
+<div id="port-warn"><h2>Поверните экран горизонтально</h2></div>
 
-<div id="rotate-lock">
-  <h2>📱 Поверните телефон горизонтально</h2>
-  <p style="margin-top:10px;color:#aaa;">Игра работает только в альбомной ориентации</p>
+<div id="menu-box" class="modal">
+  <h2 style="color:#38bdf8;font-size:26px">КОНТРОЛЬНАЯ 3D</h2>
+  <div id="res-msg" class="card" style="color:#fbbf24">30 вопросов. Не попадитесь!</div>
+  <div class="card">
+    <div style="margin-bottom:8px">Уровень сложности:</div>
+    <button id="d-easy" class="btn btn-d" onclick="setMode('easy')">Лёгкий</button>
+    <button id="d-med" class="btn btn-d sel" onclick="setMode('med')">Средний</button>
+    <button id="d-hard" class="btn btn-d" onclick="setMode('hard')">Сложный</button>
+  </div>
+  <button class="btn btn-g" style="font-size:19px;padding:12px 30px" onclick="beginTest()">НАЧАТЬ</button>
 </div>
 
-<div id="lobby-screen" class="screen">
-  <h1>Списать на контрольной</h1>
-  <div id="last-result" class="box" style="color:#ffd166;">Готовы рискнуть на контрольной?</div>
-
-  <div class="box">
-    <div>Сложность:</div>
-    <div class="row">
-      <button id="diff-easy" class="secondary" onclick="setDifficulty('easy')">Легко</button>
-      <button id="diff-med" class="secondary active-diff" onclick="setDifficulty('med')">Средне</button>
-      <button id="diff-hard" class="secondary" onclick="setDifficulty('hard')">Сложно</button>
-    </div>
+<div id="red-glow"></div>
+<div id="game-ui" class="off">
+  <div id="swipe-pad"></div>
+  <div id="topbar">
+    <div class="pill">Решено: <b id="v-prog">0/30</b><div class="pbar"><div id="f-prog"></div></div></div>
+    <div id="t-badge">Учитель у доски</div>
+    <div class="pill">Риск: <b id="v-risk">0%</b><div class="pbar"><div id="f-risk"></div></div></div>
+    <div class="pill">Заряд: <b id="v-bat">100%</b> | Попытки: <b id="v-peek">20</b></div>
   </div>
-
-  <div class="row">
-    <button class="success" style="font-size:20px; padding:12px 32px;" onclick="startGame()">▶ ИГРАТЬ</button>
-    <button class="secondary" onclick="toggleModal('settings-screen', true)">⚙ Настройки</button>
-    <button class="secondary" onclick="toggleModal('help-screen', true)">❓ Инструкция</button>
+  <div id="mob-card" class="off">
+    <div style="font-size:10px;color:#94a3b8;display:flex;justify-content:space-between"><span>ОТВЕТЫ.TXT</span><span id="mob-st">ВКЛ</span></div>
+    <div id="mob-txt">Опустите голову вниз!</div>
+    <div id="mob-tbar"></div>
   </div>
-</div>
-
-<div id="settings-screen" class="screen hidden">
-  <h2>Настройки</h2>
-  <div class="box">
-    <label>Чувствительность обзора: <span id="sens-val">1.0</span></label><br>
-    <input type="range" min="0.4" max="2.2" step="0.1" value="1.0" oninput="sens = parseFloat(this.value); document.getElementById('sens-val').innerText = sens;"><br><br>
-    <label><input type="checkbox" id="sound-toggle" checked> Звуковые эффекты</label>
-  </div>
-  <button onclick="toggleModal('settings-screen', false)">Назад</button>
-</div>
-
-<div id="help-screen" class="screen hidden">
-  <h2>Как списать и не попасться</h2>
-  <div class="box" style="text-align:left; font-size:14px; line-height:1.5;">
-    1. <b>Левая часть экрана:</b> свайпайте, чтобы осматриваться и <b>наклонить голову вниз</b> под парту.<br>
-    2. <b>Телефон:</b> достаньте телефон и опустите взгляд вниз — появятся 2 ответа на 4 секунды.<br>
-    3. <b>Бланк справа:</b> спрячьте телефон и выберите A/B/C/D. Ошибка добавит подозрения!<br>
-    4. <b>Опасность:</b> не держите телефон, когда учитель смотрит или идёт мимо. Долгое свечение экрана может вызвать случайный звонок!
-  </div>
-  <button onclick="toggleModal('help-screen', false)">Понятно</button>
-</div>
-
-<div id="vignette"></div>
-<div id="hud" class="hidden">
-  <div id="look-zone"></div>
-
-  <div class="top-bar">
-    <div class="stat-card">
-      Прогресс: <span id="prog-text">0/8</span>
-      <div class="bar-bg"><div id="prog-fill"></div></div>
-    </div>
-
-    <div id="eye-indicator">👁 Учитель у доски</div>
-
-    <div class="stat-card">
-      Подозрение: <span id="sus-text">0%</span>
-      <div class="bar-bg"><div id="sus-fill"></div></div>
-    </div>
-
-    <div class="stat-card">
-      🔋 <span id="bat-text">100%</span> | 👀 <span id="peeks-text">8</span>
-    </div>
-  </div>
-
-  <div id="phone-ui" class="hidden">
-    <div style="font-size:10px; color:#778da9; display:flex; justify-content:space-between;">
-      <span>ШПАРГАЛКА.TXT</span><span id="phone-status">СВЕТ ВКЛ</span>
-    </div>
-    <div id="phone-screen-text">Наклоните голову вниз!</div>
-    <div id="phone-timer-bar"></div>
-  </div>
-
-  <div id="hint-desk">⬅ Свайп влево: обзор / вниз под парту</div>
-
-  <div class="right-controls">
-    <div class="exam-sheet">
-      <div class="exam-header">
-        <button class="secondary" style="padding:4px 10px;" onclick="changeQ(-1)">◀</button>
-        <span id="q-title">Вопрос 1 из 8</span>
-        <button class="secondary" style="padding:4px 10px;" onclick="changeQ(1)">▶</button>
+  <div id="r-panel">
+    <div class="blank">
+      <div class="b-head">
+        <button class="btn btn-d" style="padding:3px 9px" onclick="stepQ(-1)">◀</button>
+        <span id="q-lbl">Вопрос 1 / 30</span>
+        <button class="btn btn-d" style="padding:3px 9px" onclick="stepQ(1)">▶</button>
       </div>
-      <div class="abcd-grid">
-        <button class="abcd-btn" id="btn-A" onclick="answerQ('A')">A</button>
-        <button class="abcd-btn" id="btn-B" onclick="answerQ('B')">B</button>
-        <button class="abcd-btn" id="btn-C" onclick="answerQ('C')">C</button>
-        <button class="abcd-btn" id="btn-D" onclick="answerQ('D')">D</button>
+      <div class="grid4">
+        <button class="opt" id="o-A" onclick="pickOpt('A')">A</button>
+        <button class="opt" id="o-B" onclick="pickOpt('B')">B</button>
+        <button class="opt" id="o-C" onclick="pickOpt('C')">C</button>
+        <button class="opt" id="o-D" onclick="pickOpt('D')">D</button>
       </div>
     </div>
-
-    <div class="action-btns">
-      <button id="btn-phone" onclick="togglePhone()">📱 Телефон</button>
-      <button id="btn-screen" class="secondary" onclick="toggleScreenLight()">🌑 Экран выкл</button>
-      <button id="btn-distract" class="secondary" onclick="distractTeacher()">✏ Отвлечь (15с)</button>
-      <button id="btn-cover" class="secondary" onclick="neighborCover()">🤝 Сосед (20с)</button>
+    <div class="acts">
+      <button class="btn" onclick="switchPhone()">📱 Телефон</button>
+      <button class="btn btn-d" onclick="dimPhone()">🌑 Погасить</button>
+      <button class="btn btn-d" id="b-dist" onclick="makeNoise()">✏ Отвлечь</button>
+      <button class="btn btn-d" id="b-cov" onclick="askFriend()">🤝 Сосед</button>
     </div>
   </div>
 </div>
 <script>
 document.write('<script src="//cdnjs.' + 'cloudflare.' + 'com/ajax/libs/three.js/r128/three.min.js"><\/script>');
- 
 </script>
- 
 <script>
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-function playTone(freq, type, duration, vol = 0.15) {
-  if (!document.getElementById('sound-toggle').checked) return;
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-  osc.connect(gain); gain.connect(audioCtx.destination);
-  osc.start(); osc.stop(audioCtx.currentTime + duration);
-}
+const world = new THREE.Scene();
+world.background = new THREE.Color(0x131b2e);
+world.fog = new THREE.FogExp2(0x131b2e, 0.045);
 
-let difficulty = 'med';
-const diffConfigs = {
-  easy: { susMult: 0.7, speed: 1.8, peekTime: 5.0, maxPeeks: 10 },
-  med:  { susMult: 1.0, speed: 2.5, peekTime: 4.0, maxPeeks: 8 },
-  hard: { susMult: 1.45, speed: 3.4, peekTime: 3.0, maxPeeks: 6 }
+const cam = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 45);
+cam.position.set(-0.55, 1.32, 2.5);
+
+const gfx = new THREE.WebGLRenderer({ antialias: true });
+gfx.setSize(innerWidth, innerHeight);
+gfx.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(gfx.domElement);
+
+world.add(new THREE.AmbientLight(0x64748b, 0.55));
+const bulb1 = new THREE.PointLight(0xfde68a, 0.9, 14);
+bulb1.position.set(-2.5, 4.2, -2);
+const bulb2 = new THREE.PointLight(0xfde68a, 0.9, 14);
+bulb2.position.set(2.5, 4.2, 1.5);
+world.add(bulb1, bulb2);
+
+const mkBox = (w, h, d, col, x, y, z) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: col }));
+  m.position.set(x, y, z);
+  world.add(m);
+  return m;
 };
 
-let sens = 1.0;
-let gameActive = false;
-let yaw = 0, pitch = -0.1;
+mkBox(12, 0.2, 14, 0x475569, 0, -0.1, -1); // Пол
+mkBox(12, 0.2, 14, 0x1e293b, 0, 4.8, -1);  // Потолок
+mkBox(12, 4.8, 0.2, 0x334155, 0, 2.4, -8);  // Передняя стена
+mkBox(12, 4.8, 0.2, 0x334155, 0, 2.4, 6);   // Задняя стена
+mkBox(0.2, 4.8, 14, 0x334155, -6, 2.4, -1); // Левая стена
+mkBox(0.2, 4.8, 14, 0x334155, 6, 2.4, -1);  // Правая стена
+mkBox(5.2, 1.8, 0.1, 0x14532d, 0, 2.2, -7.85); // Доска
 
-let suspicion = 0, battery = 100, peeksLeft = 8;
-let phoneOut = false, screenLit = false, peekTimer = 0, continuousLit = 0;
-let distractCD = 0, coverCD = 0, coverTimer = 0;
-
-const totalQ = 8;
-let answers = [], playerAns = [], currentQ = 0, currentTwoAnswers = "";
-
-let teacherState = 'board', teacherTimer = 3, teacherWatching = false, patrolIdx = 0;
-const waypoints = [
-  new THREE.Vector3(0, 0, -6.5),
-  new THREE.Vector3(-2.2, 0, -3),
-  new THREE.Vector3(-2.2, 0, 3.5),
-  new THREE.Vector3(2.2, 0, 3.5),
-  new THREE.Vector3(2.2, 0, -3)
-];
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x8ecae6);
-scene.fog = new THREE.Fog(0x8ecae6, 10, 26);
-
-const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 50);
-camera.position.set(-0.55, 1.32, 2.5);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-document.body.appendChild(renderer.domElement);
-
-scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-const dirLight = new THREE.DirectionalLight(0xfff3b0, 0.7);
-dirLight.position.set(4, 8, 2);
-scene.add(dirLight);
-
-const floor = new THREE.Mesh(new THREE.BoxGeometry(12, 0.2, 16), new THREE.MeshStandardMaterial({ color: 0xbc8a5f }));
-floor.position.y = -0.1; scene.add(floor);
-
-const frontWall = new THREE.Mesh(new THREE.BoxGeometry(12, 5, 0.3), new THREE.MeshStandardMaterial({ color: 0xe9edc9 }));
-frontWall.position.set(0, 2.5, -8); scene.add(frontWall);
-
-const board = new THREE.Mesh(new THREE.BoxGeometry(5, 1.8, 0.1), new THREE.MeshStandardMaterial({ color: 0x2d6a4f }));
-board.position.set(0, 2.2, -7.8); scene.add(board);
-
-const deskMat = new THREE.MeshStandardMaterial({ color: 0xd4a373 });
-const studentColors = [0x457b9d, 0xe76f51, 0x2a9d8f, 0x6d597a, 0xf4a261];
+// Тёмные окна на левой стене
+[-4.5, -1.0, 2.5].forEach(z => {
+  const win = mkBox(0.12, 1.9, 2.1, 0x0f172a, -5.88, 2.4, z);
+  win.material.emissive = new THREE.Color(0x1e3a8a);
+  win.material.emissiveIntensity = 0.45;
+});
 const cols = [-3.5, 0, 3.5];
 const rows = [-4.2, -2.0, 0.2, 2.4];
+const palette = [0x3b82f6, 0xef4444, 0x10b981, 0x8b5cf6, 0xf59e0b];
 
 cols.forEach((cx, ci) => {
   rows.forEach((rz, ri) => {
-    const desk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.9), deskMat);
-    desk.position.set(cx, 0.75, rz - 0.35);
-    scene.add(desk);
+    mkBox(2.2, 0.08, 0.9, 0x78350f, cx, 0.75, rz - 0.35);
 
-    [-0.55, 0.55].forEach((offset, si) => {
+    [-0.55, 0.55].forEach((dx, si) => {
+      // Белый лист-бланк на столе у каждого (включая игрока)
+      const sheet = mkBox(0.28, 0.008, 0.38, 0xf8fafc, cx + dx, 0.795, rz - 0.35);
+      sheet.rotation.y = (ci - 1) * 0.08;
+
       if (ci === 1 && ri === 3 && si === 0) return;
-      const mat = new THREE.MeshStandardMaterial({ color: studentColors[(ci + ri + si) % studentColors.length] });
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.85, 10), mat);
-      body.position.set(cx + offset, 0.65, rz + 0.1);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshStandardMaterial({ color: 0xffcdb2 }));
-      head.position.set(cx + offset, 1.25, rz + 0.1);
-      scene.add(body, head);
+
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.21, 0.24, 0.85, 10),
+        new THREE.MeshStandardMaterial({ color: palette[(ci + ri + si) % 5] })
+      );
+      body.position.set(cx + dx, 0.65, rz + 0.1);
+
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xfdba74 })
+      );
+      head.position.set(cx + dx, 1.24, rz + 0.1);
+      world.add(body, head);
     });
   });
 });
 
-const phoneMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(0.16, 0.015, 0.28),
-  new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x4cc9f0, emissiveIntensity: 0.9 })
+const mob3D = new THREE.Mesh(
+  new THREE.BoxGeometry(0.15, 0.015, 0.26),
+  new THREE.MeshStandardMaterial({ color: 0x020617, emissive: 0x38bdf8, emissiveIntensity: 1 })
 );
-phoneMesh.visible = false;
-scene.add(phoneMesh);
+mob3D.visible = false;
+world.add(mob3D);
 
-const teacherGroup = new THREE.Group();
-const tBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.3, 12), new THREE.MeshStandardMaterial({ color: 0x3d405b }));
-tBody.position.y = 0.65;
-const tHead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffcdb2 }));
-tHead.position.y = 1.5;
-const glasses = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.07, 0.1), new THREE.MeshStandardMaterial({ color: 0x111111 }));
-glasses.position.set(0, 1.52, 0.2);
-teacherGroup.add(tBody, tHead, glasses);
-teacherGroup.position.copy(waypoints[0]);
-scene.add(teacherGroup);
-const lookZone = document.getElementById('look-zone');
-let lastTouchX = 0, lastTouchY = 0, isDragging = false;
+const prof = new THREE.Group();
+const pBody = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.31, 1.3, 12), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+pBody.position.y = 0.65;
+const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfdba74 }));
+pHead.position.y = 1.5;
+const pGlass = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.07, 0.1), new THREE.MeshStandardMaterial({ color: 0x000000 }));
+pGlass.position.set(0, 1.52, 0.2);
+prof.add(pBody, pHead, pGlass);
+prof.position.set(0, 0, -6.5);
+world.add(prof);
+const modes = {
+  easy: { mult: 0.7, spd: 1.8, sec: 5.0, peeks: 25 },
+  med:  { mult: 1.0, spd: 2.5, sec: 4.0, peeks: 20 },
+  hard: { mult: 1.4, spd: 3.3, sec: 3.5, peeks: 18 }
+};
+let mode = 'med', active = false, yaw = 0, pitch = -0.15;
+let risk = 0, bat = 100, peeks = 20, phoneOn = false, lit = false, pTimer = 0, litHold = 0;
+let distCD = 0, covCD = 0, covTime = 0;
+const Q_MAX = 30;
+let ansKey = [], userKey = [], curQ = 0, hintStr = '';
+let tState = 'board', tTime = 3, tLook = false, wpIdx = 0;
+const route = [
+  new THREE.Vector3(0, 0, -6.5), new THREE.Vector3(-2.1, 0, -3),
+  new THREE.Vector3(-2.1, 0, 3.2), new THREE.Vector3(2.1, 0, 3.2), new THREE.Vector3(2.1, 0, -3)
+];
 
-lookZone.addEventListener('pointerdown', e => {
-  isDragging = true; lastTouchX = e.clientX; lastTouchY = e.clientY;
-});
-window.addEventListener('pointermove', e => {
-  if (!isDragging || !gameActive) return;
-  const dx = e.clientX - lastTouchX;
-  const dy = e.clientY - lastTouchY;
-  lastTouchX = e.clientX; lastTouchY = e.clientY;
+const pad = document.getElementById('swipe-pad');
+let lx = 0, ly = 0, drag = false;
+pad.onpointerdown = e => { drag = true; lx = e.clientX; ly = e.clientY; };
+onpointermove = e => {
+  if (!drag || !active) return;
+  yaw = Math.max(-1.2, Math.min(1.2, yaw - (e.clientX - lx) * 0.004));
+  pitch = Math.max(-0.95, Math.min(0.45, pitch - (e.clientY - ly) * 0.004));
+  lx = e.clientX; ly = e.clientY;
+};
+onpointerup = () => drag = false;
 
-  yaw -= dx * 0.004 * sens;
-  pitch -= dy * 0.004 * sens;
-  yaw = Math.max(-1.2, Math.min(1.2, yaw));
-  pitch = Math.max(-0.95, Math.min(0.45, pitch));
-});
-window.addEventListener('pointerup', () => isDragging = false);
-
-function setDifficulty(d) {
-  difficulty = d;
-  ['easy', 'med', 'hard'].forEach(id => document.getElementById('diff-' + id).classList.remove('active-diff'));
-  document.getElementById('diff-' + d).classList.add('active-diff');
-}
-function toggleModal(id, show) {
-  document.getElementById(id).classList.toggle('hidden', !show);
-}
-
-function startGame() {
-  const cfg = diffConfigs[difficulty];
-  suspicion = 0; battery = 100; peeksLeft = cfg.maxPeeks;
-  phoneOut = false; screenLit = false; peekTimer = 0; continuousLit = 0;
-  distractCD = 0; coverCD = 0; coverTimer = 0;
-  yaw = 0; pitch = -0.1;
-
-  const opts = ['A', 'B', 'C', 'D'];
-  answers = Array.from({ length: totalQ }, () => opts[Math.floor(Math.random() * 4)]);
-  playerAns = Array(totalQ).fill(null);
-  currentQ = 0;
-
-  teacherState = 'board'; teacherTimer = 3; teacherWatching = false;
-  teacherGroup.position.copy(waypoints[0]);
-
-  document.getElementById('lobby-screen').classList.add('hidden');
-  document.getElementById('hud').classList.remove('hidden');
-  phoneMesh.visible = false;
-  updateSheetUI();
-  gameActive = true;
+function setMode(m) {
+  mode = m;
+  ['easy', 'med', 'hard'].forEach(k => document.getElementById('d-' + k).classList.toggle('sel', k === m));
 }
 
-function endGame(win, reason) {
-  gameActive = false;
-  phoneOut = false;
-  document.getElementById('hud').classList.add('hidden');
-  document.getElementById('lobby-screen').classList.remove('hidden');
-  const resEl = document.getElementById('last-result');
-  resEl.innerText = win ? `🏆 ПОБЕДА! Вы списали все ${totalQ} вопросов!` : `❌ ПРОВАЛ! ${reason}`;
-  resEl.style.color = win ? '#06d6a0' : '#ef476f';
-  playTone(win ? 520 : 140, 'triangle', 0.5, 0.25);
+function beginTest() {
+  const c = modes[mode];
+  risk = 0; bat = 100; peeks = c.peeks; phoneOn = false; lit = false;
+  pTimer = 0; litHold = 0; distCD = 0; covCD = 0; covTime = 0; yaw = 0; pitch = -0.15;
+  const abc = ['A', 'B', 'C', 'D'];
+  ansKey = Array.from({ length: Q_MAX }, () => abc[Math.floor(Math.random() * 4)]);
+  userKey = Array(Q_MAX).fill(null);
+  curQ = 0; tState = 'board'; tTime = 3; tLook = false;
+  prof.position.copy(route[0]);
+  document.getElementById('menu-box').classList.add('off');
+  document.getElementById('game-ui').classList.remove('off');
+  mob3D.visible = false;
+  syncBlank();
+  active = true;
 }
 
-function generateTwoAnswers() {
-  const unsolved = [];
-  for (let i = 0; i < totalQ; i++) if (playerAns[i] !== answers[i]) unsolved.push(i);
-  if (unsolved.length === 0) return "Всё решено!";
-  const i1 = unsolved[Math.floor(Math.random() * unsolved.length)];
-  let txt = `Вопрос ${i1 + 1}: [ ${answers[i1]} ]`;
-  if (unsolved.length > 1) {
-    const rest = unsolved.filter(x => x !== i1);
-    const i2 = rest[Math.floor(Math.random() * rest.length)];
-    txt += `\nВопрос ${i2 + 1}: [ ${answers[i2]} ]`;
+function finishTest(ok, msg) {
+  active = false; phoneOn = false;
+  document.getElementById('game-ui').classList.add('off');
+  document.getElementById('menu-box').classList.remove('off');
+  const el = document.getElementById('res-msg');
+  el.innerText = ok ? 'ПОБЕДА! Все 30 вопросов решены!' : 'ПРОВАЛ! ' + msg;
+  el.style.color = ok ? '#10b981' : '#ef4444';
+}
+
+function buildHints() {
+  const left = [];
+  for (let i = 0; i < Q_MAX; i++) if (userKey[i] !== ansKey[i]) left.push(i);
+  if (!left.length) return 'Всё решено!';
+  let i1 = left[0], i2 = left[1];
+  if (mode === 'med') {
+    const pool = left.slice(0, 6);
+    i1 = pool[Math.floor(Math.random() * pool.length)];
+    const rest = pool.filter(x => x !== i1);
+    i2 = rest.length ? rest[Math.floor(Math.random() * rest.length)] : undefined;
+  } else if (mode === 'hard') {
+    i1 = left[Math.floor(Math.random() * left.length)];
+    const rest = left.filter(x => x !== i1);
+    i2 = rest.length ? rest[Math.floor(Math.random() * rest.length)] : undefined;
   }
-  return txt;
+  return `Вопрос ${i1 + 1}: [ ${ansKey[i1]} ]` + (i2 !== undefined ? `\nВопрос ${i2 + 1}: [ ${ansKey[i2]} ]` : '');
 }
 
-function togglePhone() {
-  if (!gameActive) return;
-  if (phoneOut) {
-    phoneOut = false; screenLit = false; phoneMesh.visible = false;
-    playTone(250, 'sine', 0.08);
-    return;
-  }
-  if (peeksLeft <= 0 || battery <= 0) { playTone(120, 'sawtooth', 0.15); return; }
-
-  phoneOut = true; screenLit = true; peeksLeft--;
-  peekTimer = diffConfigs[difficulty].peekTime;
-  continuousLit = 0;
-  currentTwoAnswers = generateTwoAnswers();
-  phoneMesh.visible = true;
-  playTone(440, 'sine', 0.1);
+function switchPhone() {
+  if (!active) return;
+  if (phoneOn) { phoneOn = false; lit = false; mob3D.visible = false; return; }
+  if (peeks <= 0 || bat <= 0) return;
+  phoneOn = true; lit = true; peeks--;
+  pTimer = modes[mode].sec; litHold = 0;
+  hintStr = buildHints();
+  mob3D.visible = true;
 }
 
-function toggleScreenLight() {
-  if (!phoneOut) return;
-  screenLit = !screenLit && battery > 0;
-  continuousLit = 0;
-  playTone(300, 'sine', 0.06);
-}
+function dimPhone() { if (phoneOn) { lit = !lit && bat > 0; litHold = 0; } }
+function makeNoise() { if (distCD <= 0) { distCD = 15; tState = 'dist'; tTime = 5; tLook = false; } }
+function askFriend() { if (covCD <= 0) { covCD = 20; covTime = 5; } }
+function stepQ(d) { curQ = (curQ + d + Q_MAX) % Q_MAX; syncBlank(); }
 
-function distractTeacher() {
-  if (distractCD > 0) return;
-  distractCD = 15;
-  teacherState = 'distracted';
-  teacherTimer = 5;
-  teacherWatching = false;
-  playTone(600, 'square', 0.15);
-}
-
-function neighborCover() {
-  if (coverCD > 0) return;
-  coverCD = 20;
-  coverTimer = 5;
-  playTone(380, 'triangle', 0.2);
-}
-
-function changeQ(dir) {
-  currentQ = (currentQ + dir + totalQ) % totalQ;
-  updateSheetUI();
-}
-
-function answerQ(letter) {
-  if (!gameActive) return;
-  playerAns[currentQ] = letter;
-  if (letter === answers[currentQ]) {
-    playTone(580, 'sine', 0.12);
-    const solved = playerAns.filter((a, i) => a === answers[i]).length;
-    if (solved === totalQ) { endGame(true); return; }
-    changeQ(1);
+function pickOpt(ch) {
+  if (!active) return;
+  userKey[curQ] = ch;
+  if (ch === ansKey[curQ]) {
+    if (userKey.filter((v, i) => v === ansKey[i]).length === Q_MAX) { finishTest(true); return; }
+    stepQ(1);
   } else {
-    suspicion = Math.min(100, suspicion + 12 * diffConfigs[difficulty].susMult);
-    playTone(160, 'sawtooth', 0.25);
+    risk = Math.min(100, risk + 10 * modes[mode].mult);
   }
-  updateSheetUI();
+  syncBlank();
 }
 
-function updateSheetUI() {
-  document.getElementById('q-title').innerText = `Вопрос ${currentQ + 1} из ${totalQ}`;
-  ['A', 'B', 'C', 'D'].forEach(l => {
-    const btn = document.getElementById('btn-' + l);
-    btn.classList.toggle('solved', playerAns[currentQ] === l && l === answers[currentQ]);
-  });
+function syncBlank() {
+  document.getElementById('q-lbl').innerText = `Вопрос ${curQ + 1} / ${Q_MAX}`;
+  ['A', 'B', 'C', 'D'].forEach(k => document.getElementById('o-' + k).classList.toggle('ok', userKey[curQ] === k && k === ansKey[curQ]));
 }
-let lastTime = performance.now();
-function animate(now) {
-  requestAnimationFrame(animate);
-  const dt = Math.min((now - lastTime) / 1000, 0.1);
-  lastTime = now;
 
-  camera.rotation.order = 'YXZ';
-  camera.rotation.y = yaw;
-  camera.rotation.x = pitch;
+let prev = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min((now - prev) / 1000, 0.1);
+  prev = now;
+  cam.rotation.order = 'YXZ'; cam.rotation.y = yaw; cam.rotation.x = pitch;
+  const under = pitch < -0.5;
 
-  const lookingUnderDesk = pitch < -0.52;
+  if (active) {
+    const c = modes[mode];
+    if (distCD > 0) distCD = Math.max(0, distCD - dt);
+    if (covCD > 0) covCD = Math.max(0, covCD - dt);
+    if (covTime > 0) covTime = Math.max(0, covTime - dt);
 
-  if (gameActive) {
-    const cfg = diffConfigs[difficulty];
-
-    if (distractCD > 0) distractCD = Math.max(0, distractCD - dt);
-    if (coverCD > 0) coverCD = Math.max(0, coverCD - dt);
-    if (coverTimer > 0) coverTimer = Math.max(0, coverTimer - dt);
-
-    if (phoneOut) {
-      phoneMesh.position.set(
-        camera.position.x - Math.sin(yaw) * 0.45,
-        lookingUnderDesk ? 0.62 : 0.92,
-        camera.position.z - Math.cos(yaw) * 0.45
-      );
-      phoneMesh.rotation.y = yaw;
-      phoneMesh.material.emissiveIntensity = screenLit ? 1.0 : 0.0;
-
-      if (screenLit) {
-        battery = Math.max(0, battery - 3.5 * dt);
-        continuousLit += dt;
-        if (battery === 0) screenLit = false;
-
-        if (continuousLit > 3.6 && Math.random() < 0.4 * dt) {
-          suspicion = Math.min(100, suspicion + 18);
-          continuousLit = 0;
-          playTone(880, 'square', 0.25, 0.25);
-        }
+    if (phoneOn) {
+      mob3D.position.set(cam.position.x - Math.sin(yaw) * 0.45, under ? 0.62 : 0.92, cam.position.z - Math.cos(yaw) * 0.45);
+      mob3D.rotation.y = yaw;
+      mob3D.material.emissiveIntensity = lit ? 1 : 0;
+      if (lit) {
+        bat = Math.max(0, bat - 2 * dt); litHold += dt;
+        if (bat === 0) lit = false;
+        if (litHold > 3.8 && Math.random() < 0.35 * dt) { risk = Math.min(100, risk + 16); litHold = 0; }
       }
-
-      if (peekTimer > 0) {
-        peekTimer -= dt;
-        if (peekTimer <= 0) screenLit = false;
-      }
+      if (pTimer > 0 && (pTimer -= dt) <= 0) lit = false;
     }
 
-    if (teacherState === 'board') {
-      teacherTimer -= dt;
-      if (teacherTimer <= 0) {
-        teacherWatching = !teacherWatching;
-        teacherGroup.rotation.y = teacherWatching ? 0 : Math.PI;
-        teacherTimer = 2.5 + Math.random() * 3;
-        if (teacherWatching && Math.random() < 0.45) {
-          teacherState = 'patrol';
-          patrolIdx = 1;
-        }
+    if (tState === 'board') {
+      if ((tTime -= dt) <= 0) {
+        tLook = !tLook; prof.rotation.y = tLook ? 0 : Math.PI;
+        tTime = 2.5 + Math.random() * 3;
+        if (tLook && Math.random() < 0.45) { tState = 'patrol'; wpIdx = 1; }
       }
-    } else if (teacherState === 'patrol') {
-      teacherWatching = true;
-      const target = waypoints[patrolIdx];
-      const dir = new THREE.Vector3().subVectors(target, teacherGroup.position);
-      if (dir.length() < 0.2) {
-        patrolIdx++;
-        if (patrolIdx >= waypoints.length) {
-          teacherState = 'board';
-          teacherGroup.position.copy(waypoints[0]);
-        }
+    } else if (tState === 'patrol') {
+      tLook = true;
+      const d = new THREE.Vector3().subVectors(route[wpIdx], prof.position);
+      if (d.length() < 0.2) {
+        if (++wpIdx >= route.length) { tState = 'board'; prof.position.copy(route[0]); }
       } else {
-        dir.normalize();
-        teacherGroup.position.addScaledVector(dir, cfg.speed * dt);
-        teacherGroup.rotation.y = Math.atan2(dir.x, dir.z);
+        d.normalize(); prof.position.addScaledVector(d, c.spd * dt); prof.rotation.y = Math.atan2(d.x, d.z);
       }
-    } else if (teacherState === 'distracted') {
-      teacherGroup.rotation.y = Math.PI / 2;
-      teacherTimer -= dt;
-      if (teacherTimer <= 0) teacherState = 'board';
+    } else if (tState === 'dist') {
+      prof.rotation.y = Math.PI / 2;
+      if ((tTime -= dt) <= 0) tState = 'board';
     }
 
-    if (phoneOut && teacherWatching && teacherState !== 'distracted') {
-      const dist = teacherGroup.position.distanceTo(camera.position);
-      let exposure = screenLit ? 1.8 : 0.9;
-      if (lookingUnderDesk) exposure *= 0.35;
-      if (coverTimer > 0) exposure *= 0.25;
-
-      const proximity = Math.max(0.6, 8 / Math.max(dist, 1.5));
-      suspicion += 14 * exposure * proximity * cfg.susMult * dt;
+    if (phoneOn && tLook && tState !== 'dist') {
+      let exp = (lit ? 1.8 : 0.9) * (under ? 0.35 : 1) * (covTime > 0 ? 0.25 : 1);
+      risk += 14 * exp * Math.max(0.6, 8 / Math.max(prof.position.distanceTo(cam.position), 1.5)) * c.mult * dt;
     } else {
-      suspicion = Math.max(0, suspicion - 2.2 * dt);
+      risk = Math.max(0, risk - 2.2 * dt);
     }
+    if (risk >= 100) finishTest(false, 'Учитель заметил телефон!');
 
-    if (suspicion >= 100) {
-      endGame(false, "Учитель спалил вас с телефоном!");
-    }
+    const done = userKey.filter((v, i) => v === ansKey[i]).length;
+    document.getElementById('v-prog').innerText = `${done}/${Q_MAX}`;
+    document.getElementById('f-prog').style.width = `${(done / Q_MAX) * 100}%`;
+    document.getElementById('v-risk').innerText = `${Math.floor(risk)}%`;
+    document.getElementById('f-risk').style.width = `${risk}%`;
+    document.getElementById('red-glow').style.boxShadow = `inset 0 0 ${risk * 0.9}px rgba(239,68,68,.85)`;
+    document.getElementById('v-bat').innerText = `${Math.ceil(bat)}%`;
+    document.getElementById('v-peek').innerText = peeks;
 
-    const solvedCount = playerAns.filter((a, i) => a === answers[i]).length;
-    document.getElementById('prog-text').innerText = `${solvedCount}/${totalQ}`;
-    document.getElementById('prog-fill').style.width = `${(solvedCount / totalQ) * 100}%`;
+    const tb = document.getElementById('t-badge');
+    tb.innerText = tState === 'dist' ? 'Учитель отвлечён' : (tLook ? (tState === 'patrol' ? 'Идёт по рядам!' : 'Учитель СМОТРИТ!') : 'Пишет на доске');
+    tb.classList.toggle('alert', tLook && tState !== 'dist');
 
-    document.getElementById('sus-text').innerText = `${Math.floor(suspicion)}%`;
-    document.getElementById('sus-fill').style.width = `${suspicion}%`;
-    document.getElementById('vignette').style.boxShadow = `inset 0 0 ${suspicion * 0.9}px rgba(230,57,70,0.85)`;
+    const mc = document.getElementById('mob-card');
+    if (phoneOn && under) {
+      mc.classList.remove('off'); mc.classList.toggle('dark', !lit);
+      document.getElementById('mob-st').innerText = lit ? 'ВКЛ' : 'ВЫКЛ';
+      document.getElementById('mob-txt').innerText = lit ? hintStr : '•••';
+      document.getElementById('mob-tbar').style.width = `${Math.max(0, (pTimer / c.sec) * 100)}%`;
+    } else mc.classList.add('off');
 
-    document.getElementById('bat-text').innerText = `${Math.ceil(battery)}%`;
-    document.getElementById('peeks-text').innerText = peeksLeft;
-
-    const eyeEl = document.getElementById('eye-indicator');
-    if (teacherState === 'distracted') {
-      eyeEl.innerText = '✏ Учитель отвлечён';
-      eyeEl.classList.remove('danger');
-    } else if (teacherWatching) {
-      eyeEl.innerText = teacherState === 'patrol' ? '🚶 Учитель идёт по рядам!' : '👁 Учитель СМОТРИТ!';
-      eyeEl.classList.add('danger');
-    } else {
-      eyeEl.innerText = '✍ Пишет на доске';
-      eyeEl.classList.remove('danger');
-    }
-
-    const phoneUI = document.getElementById('phone-ui');
-    if (phoneOut && lookingUnderDesk) {
-      phoneUI.classList.remove('hidden');
-      phoneUI.classList.toggle('dimmed', !screenLit);
-      document.getElementById('phone-status').innerText = screenLit ? 'СВЕТ ВКЛ' : 'ЭКРАН ВЫКЛ';
-      document.getElementById('phone-screen-text').innerText = screenLit ? currentTwoAnswers : '•••';
-      document.getElementById('phone-timer-bar').style.width = `${Math.max(0, (peekTimer / cfg.peekTime) * 100)}%`;
-    } else {
-      phoneUI.classList.add('hidden');
-    }
-
-    document.getElementById('btn-distract').innerText = distractCD > 0 ? `✏ ${Math.ceil(distractCD)}с` : '✏ Отвлечь';
-    document.getElementById('btn-cover').innerText = coverTimer > 0 ? `🛡 Защита ${Math.ceil(coverTimer)}с` : (coverCD > 0 ? `🤝 ${Math.ceil(coverCD)}с` : '🤝 Сосед');
+    document.getElementById('b-dist').innerText = distCD > 0 ? `✏ ${Math.ceil(distCD)}с` : '✏ Отвлечь';
+    document.getElementById('b-cov').innerText = covTime > 0 ? `🛡 ${Math.ceil(covTime)}с` : (covCD > 0 ? `🤝 ${Math.ceil(covCD)}с` : '🤝 Сосед');
   }
-
-  renderer.render(scene, camera);
+  gfx.render(world, cam);
 }
-
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
-
-animate(performance.now());
+onresize = () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); gfx.setSize(innerWidth, innerHeight); };
+tick(performance.now());
 </script>
 </body>
 </html>
