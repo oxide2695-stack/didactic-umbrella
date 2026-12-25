@@ -118,88 +118,20 @@ const mkBox = (w, h, d, col, x, y, z) => {
   return m;
 };
 
-mkBox(12, 0.2, 14, 0x475569, 0, -0.1, -1); // Пол
-mkBox(12, 0.2, 14, 0x1e293b, 0, 4.8, -1);  // Потолок
-mkBox(12, 4.8, 0.2, 0x334155, 0, 2.4, -8);  // Передняя стена
-mkBox(12, 4.8, 0.2, 0x334155, 0, 2.4, 6);   // Задняя стена
-mkBox(0.2, 4.8, 14, 0x334155, -6, 2.4, -1); // Левая стена
-mkBox(0.2, 4.8, 14, 0x334155, 6, 2.4, -1);  // Правая стена
-mkBox(5.2, 1.8, 0.1, 0x14532d, 0, 2.2, -7.85); // Доска
+mkBox(12, 0.2, 14, 0x475569, 0, -0.1, -1);
+mkBox(12, 0.2, 14, 0x1e293b, 0, 4.8, -1);
+mkBox(12, 4.8, 0.2, 0x334155, 0, 2.4, -8);
+mkBox(12, 4.8, 0.2, 0x334155, 0, 2.4, 6);
+mkBox(0.2, 4.8, 14, 0x334155, -6, 2.4, -1);
+mkBox(0.2, 4.8, 14, 0x334155, 6, 2.4, -1);
+mkBox(5.2, 1.8, 0.1, 0x14532d, 0, 2.2, -7.85);
 
-// Тёмные окна на левой стене
 [-4.5, -1.0, 2.5].forEach(z => {
   const win = mkBox(0.12, 1.9, 2.1, 0x0f172a, -5.88, 2.4, z);
   win.material.emissive = new THREE.Color(0x1e3a8a);
-  <script>
-document.write('<script src="//cdnjs.' + 'cloudflare.' + 'com/ajax/libs/three.js/r128/three.min.js"><\/script>');
-</script>
-<script>
-const stage = new THREE.Scene();
-stage.background = new THREE.Color(0x111827);
-stage.fog = new THREE.FogExp2(0x111827, 0.045);
-
-const eyeCam = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.08, 45);
-eyeCam.position.set(-0.55, 1.32, 2.5);
-
-const engine = new THREE.WebGLRenderer({ antialias: true });
-engine.setSize(innerWidth, innerHeight);
-engine.setPixelRatio(Math.min(devicePixelRatio, 2));
-document.body.appendChild(engine.domElement);
-
-stage.add(new THREE.AmbientLight(0x64748b, 0.55));
-const lampA = new THREE.PointLight(0xfde68a, 0.9, 14); lampA.position.set(-2.5, 4.2, -2);
-const lampB = new THREE.PointLight(0xfde68a, 0.9, 14); lampB.position.set(2.5, 4.2, 1.5);
-stage.add(lampA, lampB);
-
-const addBlock = (w, h, d, hex, x, y, z, parent = stage) => {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: hex }));
-  mesh.position.set(x, y, z);
-  parent.add(mesh);
-  return mesh;
-};
-
-addBlock(12, 0.2, 14, 0x475569, 0, -0.1, -1);
-addBlock(12, 0.2, 14, 0x1e293b, 0, 4.8, -1);
-addBlock(12, 4.8, 0.2, 0x334155, 0, 2.4, -8);
-addBlock(12, 4.8, 0.2, 0x334155, 0, 2.4, 6);
-addBlock(0.2, 4.8, 14, 0x334155, -6, 2.4, -1);
-addBlock(0.2, 4.8, 14, 0x334155, 6, 2.4, -1);
-addBlock(5.2, 1.8, 0.1, 0x14532d, 0, 2.2, -7.85);
-
-[-4.5, -1.0, 2.5].forEach(z => {
-  const glass = addBlock(0.12, 1.9, 2.1, 0x0f172a, -5.88, 2.4, z);
-  glass.material.emissive = new THREE.Color(0x1e3a8a);
-  glass.material.emissiveIntensity = 0.45;
+  win.material.emissiveIntensity = 0.45;
 });
 
-function createAvatar(topHex, legHex, seated, skipHead = false) {
-  const rig = new THREE.Group();
-  const skin = 0xfdba74;
-  addBlock(0.36, 0.48, 0.20, topHex, 0, seated ? 0.88 : 1.05, 0, rig);
-  if (!skipHead) {
-    addBlock(0.10, 0.10, 0.10, skin, 0, seated ? 1.16 : 1.33, 0, rig);
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), new THREE.MeshStandardMaterial({ color: skin }));
-    skull.position.set(0, seated ? 1.31 : 1.48, 0);
-    rig.add(skull);
-  }
-  const armL = addBlock(0.09, 0.42, 0.09, topHex, -0.23, seated ? 0.90 : 1.04, seated ? -0.14 : 0, rig);
-  const armR = addBlock(0.09, 0.42, 0.09, topHex,  0.23, seated ? 0.90 : 1.04, seated ? -0.14 : 0, rig);
-  if (seated) {
-    armL.rotation.x = 1.15; armR.rotation.x = 1.15;
-    [-0.10, 0.10].forEach(sx => {
-      addBlock(0.12, 0.11, 0.36, legHex, sx, 0.62, -0.16, rig);
-      addBlock(0.10, 0.42, 0.10, legHex, sx, 0.38, -0.31, rig);
-      addBlock(0.11, 0.08, 0.20, 0x0f172a, sx, 0.14, -0.35, rig);
-    });
-  } else {
-    [-0.10, 0.10].forEach(sx => {
-      addBlock(0.12, 0.72, 0.12, legHex, sx, 0.44, 0, rig);
-      addBlock(0.13, 0.09, 0.22, 0x0f172a, sx, 0.05, 0.04, rig);
-    });
-  }
-  rig.userData = { armL, armR };
-  return rig;
-}
 function makeHuman(shirtCol, pantsCol, isTeacher) {
   const grp = new THREE.Group();
   const skin = new THREE.MeshStandardMaterial({ color: 0xfdba74 });
