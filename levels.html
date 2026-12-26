@@ -10,12 +10,16 @@ body{background:#0f172a;color:#f8fafc;font-family:sans-serif;height:100vh;displa
 #port-warn{display:none;position:fixed;inset:0;background:#0f172a;z-index:99;align-items:center;justify-content:center;text-align:center}
 @media(orientation:portrait){#port-warn{display:flex}}
 .back{position:fixed;top:14px;left:16px;width:44px;height:44px;border-radius:50%;background:#1e293b;color:#fff;border:2px solid #38bdf8;font-size:20px;font-weight:700}
-h2{color:#38bdf8;margin-bottom:16px;font-size:22px}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;max-width:460px;width:100%}
-.lvl{width:54px;height:54px;border-radius:50%;background:#1e293b;color:#fff;border:3px solid #38bdf8;font-weight:800;font-size:18px;box-shadow:0 4px 0 #020617;margin:auto}
+h2{color:#38bdf8;margin-bottom:14px;font-size:22px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;max-width:460px;width:100%}
+.lvl{width:52px;height:52px;border-radius:50%;background:#1e293b;color:#fff;border:3px solid #38bdf8;font-weight:800;font-size:17px;box-shadow:0 4px 0 #020617;margin:auto}
 .lvl:active{transform:scale(.93)}
 .lvl.done{background:#059669;border-color:#34d399}
 .lvl.lock{opacity:.35;border-color:#475569;pointer-events:none}
+#info{position:fixed;inset:0;background:rgba(10,14,23,.92);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
+.box{background:#1e293b;border:2px solid #38bdf8;border-radius:14px;padding:18px;max-width:380px;width:100%;text-align:center}
+.btn{background:#10b981;color:#fff;border:0;padding:10px 22px;border-radius:8px;font-weight:700;font-size:15px;margin-top:14px}
+.btn-d{background:#475569;margin-left:8px}
 </style>
 </head>
 <body>
@@ -23,14 +27,54 @@ h2{color:#38bdf8;margin-bottom:16px;font-size:22px}
 <button class="back" onclick="location.href='index.html'">◀</button>
 <h2>ВЫБОР УРОВНЯ</h2>
 <div id="grid" class="grid"></div>
+
+<div id="info">
+  <div class="box">
+    <h3 id="i-title" style="color:#fbbf24;margin-bottom:8px">Уровень 1</h3>
+    <p id="i-desc" style="font-size:14px;line-height:1.4;color:#e2e8f0"></p>
+    <div>
+      <button class="btn" id="i-go">ИГРАТЬ</button>
+      <button class="btn btn-d" onclick="document.getElementById('info').style.display='none'">Назад</button>
+    </div>
+  </div>
+</div>
+
 <script>
+const infoList = [
+  ['Разминка', '10 вопросов. Решите всё без единой ошибки в бланке.'],
+  ['Тихоня', '11 вопросов. Не нажимайте кнопку «Отвлечь» весь урок.'],
+  ['Спринт', '12 вопросов. Успейте списать всё быстрее чем за 45 секунд.'],
+  ['Экономный', '13 вопросов. Достаньте телефон не больше 3 раз (остальное угадайте).'],
+  ['Невидимка', '14 вопросов. Не дайте шкале риска подняться выше 25%.'],
+  ['Одиночка', '15 вопросов. Помощь соседа («Сосед») под запретом.'],
+  ['Бережливый', '16 вопросов. Сохраните минимум 75% заряда батареи телефона.'],
+  ['Вслепую', '17 вопросов. Первые 3 вопроса решите наугад без телефона.'],
+  ['Стальные нервы', '18 вопросов. Подождите 15 секунд перед первым включением телефона.'],
+  ['Без гашения', '19 вопросов. Не используйте кнопку «Погасить» экран.'],
+  ['Шумный класс', '20 вопросов. Обязательно отвлеките учителя 2 раза за урок.'],
+  ['Быстрая рука', '21 вопрос. Убирайте телефон каждый раз быстрее чем за 2.5 секунды.'],
+  ['Абсолютный ноль', '22 вопроса. Риск не должен превысить 10% за весь урок.'],
+  ['Марафон на 1%', '23 вопроса. Закончите уровень с зарядом батареи ниже 50%.'],
+  ['Экстремал', '24 вопроса. Достаньте телефон хотя бы раз, когда учитель смотрит, и не попадитесь.'],
+  ['Командная работа', '25 вопросов. Обязательно позовите соседа на помощь минимум 2 раза.'],
+  ['Сапёр', '26 вопросов. Допустите ровно 1 ошибку перед финальным ответом.'],
+  ['Блиц-контрольная', '27 вопросов. Уложитесь в 65 секунд на сложном уровне.'],
+  ['Хардкор-стелс', '28 вопросов. Без ошибок, без соседа и без отвлечения учителя.'],
+  ['Легенда школы', '30 вопросов. Риск ниже 30% и время меньше 85 секунд.']
+];
+
 const unlocked = Number(localStorage.getItem('exam3d_lvl') || 1);
 const grid = document.getElementById('grid');
 for (let i = 1; i <= 20; i++) {
   const b = document.createElement('button');
   b.className = 'lvl' + (i < unlocked ? ' done' : (i > unlocked ? ' lock' : ''));
   b.innerText = i < 10 ? '0' + i : i;
-  b.onclick = () => location.href = 'index.html?lvl=' + i;
+  b.onclick = () => {
+    document.getElementById('i-title').innerText = `Уровень ${i}: «${infoList[i - 1][0]}»`;
+    document.getElementById('i-desc').innerText = infoList[i - 1][1];
+    document.getElementById('i-go').onclick = () => location.href = 'index.html?lvl=' + i;
+    document.getElementById('info').style.display = 'flex';
+  };
   grid.appendChild(b);
 }
 </script>
