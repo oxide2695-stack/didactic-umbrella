@@ -118,8 +118,8 @@ document.write('<script src="//cdnjs.' + 'cloudflare.' + 'com/ajax/libs/three.js
 </script>
 <script>
 const world = new THREE.Scene();
-world.background = new THREE.Color(0x131b2e);
-world.fog = new THREE.FogExp2(0x131b2e, 0.045);
+world.background = new THREE.Color(0x030508);
+world.fog = new THREE.FogExp2(0x030508, 0.11);
 
 const cam = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 45);
 cam.position.set(-0.55, 1.32, 2.5);
@@ -129,12 +129,15 @@ gfx.setSize(innerWidth, innerHeight);
 gfx.setPixelRatio(Math.min(devicePixelRatio, 2));
 document.body.appendChild(gfx.domElement);
 
-world.add(new THREE.AmbientLight(0x64748b, 0.55));
-const bulb1 = new THREE.PointLight(0xfde68a, 0.9, 14);
-bulb1.position.set(-2.5, 4.2, -2);
-const bulb2 = new THREE.PointLight(0xfde68a, 0.9, 14);
-bulb2.position.set(2.5, 4.2, 1.5);
-world.add(bulb1, bulb2);
+world.add(new THREE.AmbientLight(0x1e293b, 0.16));
+const bulb1 = new THREE.PointLight(0xdbeafe, 1.2, 11);
+bulb1.position.set(-0.4, 4.4, -1.2);
+const lampMesh = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.18, 0.25, 0.14, 10),
+  new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0xdbeafe, emissiveIntensity: 1 })
+);
+lampMesh.position.set(-0.4, 4.65, -1.2);
+world.add(bulb1, lampMesh);
 
 const mkBox = (w, h, d, col, x, y, z) => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: col }));
@@ -153,8 +156,8 @@ mkBox(5.2, 1.8, 0.1, 0x14532d, 0, 2.2, -7.85);
 
 [-4.5, -1.0, 2.5].forEach(z => {
   const win = mkBox(0.12, 1.9, 2.1, 0x0f172a, -5.88, 2.4, z);
-  win.material.emissive = new THREE.Color(0x1e3a8a);
-  win.material.emissiveIntensity = 0.45;
+    win.material.emissive = new THREE.Color(0x090d16);
+  win.material.emissiveIntensity = 0.12;
 });
 
 function makeHuman(shirtCol, pantsCol, isTeacher) {
@@ -444,7 +447,32 @@ function startMatch(seatIdx) {
   refreshSheet();
   run = true;
 }
+let screamT = 0, screamMsg = '';
+function playScreamSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [130, 138, 420, 890].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = i % 2 ? 'sawtooth' : 'square';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.45, ctx.currentTime + 1.1);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.1);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 1.1);
+    });
+  } catch (e) {}
+}
 
+function triggerScreamer(msg) {
+  if (screamT > 0) return;
+  run = false; cellUp = false; screamT = 1.25; screamMsg = msg;
+  playScreamSound();
+  bulb1.color.setHex(0xdc2626);
+  bulb1.intensity = 2.8;
+  document.getElementById('red-glow').style.boxShadow = 'inset 0 0 140px rgba(220,38,38,1)';
+}
 function finishTest(won, text) {
     run = false; cellUp = false; netRole = 'solo';
       if (won && curLvl > 0) {
@@ -465,6 +493,8 @@ function finishTest(won, text) {
   const box = document.getElementById('res-msg');
   box.innerText = won ? 'ПОБЕДА! Все 30 заданий выполнены!' : 'ПРОВАЛ! ' + text;
   box.style.color = won ? '#10b981' : '#ef4444';
+  bulb1.color.setHex(0xdbeafe);
+  bulb1.intensity = 1.2;
 }
 
 function makeClues() {
@@ -644,7 +674,7 @@ function loop(now) {
     } else {
       danger = Math.max(0, danger - 2.2 * dt);
     }
-    if (danger >= 100) finishTest(false, 'Учитель заметил телефон!');
+        if (danger >= 100) { triggerScreamer('Учитель заметил телефон!'); return; }
     if (curLvl > 0) {
       st.t += dt;
       if (curLvl === 5 && danger >= 25) finishTest(false, 'Риск превысил 25%!');
@@ -682,7 +712,27 @@ function loop(now) {
     document.getElementById('b-dist').innerText = cdNoise > 0 ? `✏ ${Math.ceil(cdNoise)}с` : '✏ Отвлечь';
     document.getElementById('b-cov').innerText = shieldSec > 0 ? `🛡 ${Math.ceil(shieldSec)}с` : (cdShield > 0 ? `🤝 ${Math.ceil(cdShield)}с` : '🤝 Сосед');
   }
-    if (run && netRole !== 'solo' && Math.random() < 0.25) {
+      if (screamT <= 0) {
+    const flk = Math.random() < 0.08 ? (Math.random() * 0.15) : (0.95 + Math.sin(now * 0.02) * 0.25);
+    bulb1.intensity = flk;
+    lampMesh.material.emissiveIntensity = flk > 0.3 ? 1 : 0.05;
+  } else {
+    screamT -= dt;
+    const facePos = new THREE.Vector3(
+      cam.position.x - Math.sin(ry) * 0.42,
+      cam.position.y - 1.48,
+      cam.position.z - Math.cos(ry) * 0.42
+    );
+    prof.position.lerp(facePos, 18 * dt);
+    prof.lookAt(cam.position.x, prof.position.y, cam.position.z);
+    cam.position.x += (Math.random() - 0.5) * 0.04;
+    if (screamT <= 0) {
+      cam.position.x = seats[mySeat].x;
+      finishTest(false, screamMsg);
+    }
+  }
+
+  if (run && netRole !== 'solo' && Math.random() < 0.25) {
     if (netRole === 'host') {
       const peers = [{ id: peer.id, seat: 0, ry }, ...conns.map(c => ({
         id: c.peer, seat: friendMeshes[c.peer]?._seat || 1, ry: friendMeshes[c.peer]?._ry || 0
