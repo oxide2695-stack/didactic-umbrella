@@ -81,7 +81,7 @@ body{overflow:hidden;background:#0a0e17;font-family:sans-serif;color:#f1f5f9;tou
     <div class="pill">Заряд: <b id="v-bat">100%</b> | Попытки: <b id="v-peek">20</b></div>
      <div id="mp-pill" class="pill off" style="color:#38bdf8">Код: <b id="v-code">----</b> | Друзья: <b id="v-peers">-</b></div>
     <button class="btn" style="background:#dc2626;padding:5px 10px;font-size:12px;pointer-events:auto" onclick="finishTest(false, 'Вы вышли из класса')">🚪 Выход</button>
-    
+        <div id="task-pill" class="pill off" style="color:#fbbf24;border-color:#fbbf24">Цель: <b id="v-task">-</b></div>
   </div>
   <div id="mob-card" class="off">
     <div style="font-size:10px;color:#94a3b8;display:flex;justify-content:space-between"><span>ОТВЕТЫ.TXT</span><span id="mob-st">ВКЛ</span></div>
@@ -285,7 +285,7 @@ const rules = {
 let lv = 'med', run = false, ry = 0, rx = -0.15;
 let danger = 0, charge = 100, tries = 20, cellUp = false, glow = false, cTimer = 0, holdGlow = 0;
 let cdNoise = 0, cdShield = 0, shieldSec = 0, paperLift = 0;
-let TOTAL = 30;
+let TOTAL = 30, st = {};
 let sol = [], myAns = [], idx = 0, clue = '';
 let aiMode = 'desk', aiSec = 3, aiWatch = false, stepWp = 0;
 const path = [
@@ -417,6 +417,17 @@ function joinRoom(skipVpn = false) {
 function startMatch(seatIdx) {
   seatPlayer(seatIdx);
   const cfg = rules[lv];  TOTAL = curLvl > 0 ? Math.min(30, 9 + curLvl) : 30;
+    st = { err: 0, dist: 0, cov: 0, peeks: 0, t: 0, limit: curLvl === 3 ? 45 : (curLvl === 18 ? 65 : (curLvl === 20 ? 85 : 999)), sawTeacher: false };
+  const tasks = [
+    '', '0 ошибок', 'Без «Отвлечь»', 'Успеть за 45с', 'Макс. 3 запуска 📱', 'Риск < 25%',
+    'Без «Соседа»', 'Заряд > 75%', '3 ответа без 📱', 'Ждать 15с до 📱', 'Без «Погасить»',
+    'Отвлечь 2 раза', 'Убирать 📱 < 2.5с', 'Риск < 10%', 'Посадить 📱 < 50%', '📱 при взгляде учителя',
+    'Сосед 2 раза', 'Ровно 1 ошибка', 'Успеть за 65с', 'Без ошибок и помощи', 'Риск < 30% и < 85с'
+  ];
+  const tp = document.getElementById('task-pill');
+  if (curLvl > 0) { tp.classList.remove('off'); document.getElementById('v-task').innerText = tasks[curLvl]; }
+  else tp.classList.add('off');
+
   danger = 0; charge = 100; tries = cfg.lim; cellUp = false; glow = false;
   cTimer = 0; holdGlow = 0; cdNoise = 0; cdShield = 0; shieldSec = 0; paperLift = 0;
   ry = 0; rx = -0.15;
@@ -436,7 +447,16 @@ function startMatch(seatIdx) {
 
 function finishTest(won, text) {
     run = false; cellUp = false; netRole = 'solo';
-    const maxL = Number(localStorage.getItem('exam3d_lvl') || 1);
+      if (won && curLvl > 0) {
+    let fail = '';
+    if (curLvl === 11 && st.dist < 2) fail = 'Нужно отвлечь учителя 2 раза!';
+    if (curLvl === 14 && charge >= 50) fail = 'Заряд должен быть ниже 50%!';
+    if (curLvl === 15 && !st.sawTeacher) fail = 'Вы ни разу не рискнули при учителе!';
+    if (curLvl === 16 && st.cov < 2) fail = 'Нужно позвать соседа 2 раза!';
+    if (curLvl === 17 && st.err !== 1) fail = 'Нужно было сделать ровно 1 ошибку!';
+    if (fail) { won = false; text = fail; }
+      }
+  const maxL = Number(localStorage.getItem('exam3d_lvl') || 1);
   if (won && curLvl > 0 && curLvl === maxL && maxL < 20) localStorage.setItem('exam3d_lvl', maxL + 1);
   if (peer) { peer.destroy(); peer = null; }
   document.getElementById('game-ui').classList.add('off');
@@ -472,13 +492,27 @@ function switchPhone() {
   cellUp = true; glow = true; tries--;
   cTimer = rules[lv].t; holdGlow = 0;
   clue = makeClues();
+    st.peeks++;
+  if (curLvl === 4 && st.peeks > 3) finishTest(false, 'Телефон включён больше 3 раз!');
+  if (curLvl === 9 && st.t < 15) finishTest(false, 'Вы достали телефон раньше 15 секунд!');
+  if (curLvl === 15 && aiWatch && aiMode !== 'noise') st.sawTeacher = true;
   mob3D.visible = true;
 }
 
-function dimPhone() { if (cellUp) { glow = !glow && charge > 0; holdGlow = 0; } }
-function makeNoise() { if (cdNoise <= 0) { cdNoise = 15; aiMode = 'noise'; aiSec = 5; aiWatch = false; } }
+function dimPhone() {
+  if (!cellUp) return;
+  if (curLvl === 10) { finishTest(false, 'Запрещено гасить экран!'); return; }
+  glow = !glow && charge > 0; holdGlow = 0;
+}
+function makeNoise() {
+  if (cdNoise > 0) return;
+  if (curLvl === 2 || curLvl === 19) { finishTest(false, 'Нельзя отвлекать учителя!'); return; }
+  st.dist++; cdNoise = 15; aiMode = 'noise'; aiSec = 5; aiWatch = false;
+}
 function askFriend() {
   if (cdShield > 0) return;
+  if (curLvl === 6 || curLvl === 19) { finishTest(false, 'Помощь соседа запрещена!'); return; }
+  st.cov++;
   cdShield = 20; shieldSec = 5;
   const known = myAns.map((v, i) => v === sol[i] ? i : -1).filter(i => i !== -1);
   if (known.length && netRole !== 'solo') {
@@ -532,10 +566,14 @@ function pickOpt(ch) {
   paperLift = 2.6;
   refreshSheet();
   if (ch === sol[idx]) {
+        if (curLvl === 8 && myAns.filter((v, i) => v === sol[i]).length <= 3 && st.peeks > 0) { finishTest(false, 'Первые 3 ответа нужно дать без телефона!'); return; }
     if (myAns.filter((v, i) => v === sol[i]).length === TOTAL) { setTimeout(() => finishTest(true), 400); return; }
     setTimeout(() => stepQ(1), 450);
   } else {
     danger = Math.min(100, danger + 10 * rules[lv].k);
+    st.err++;
+    if ((curLvl === 1 || curLvl === 19) && st.err > 0) finishTest(false, 'Допущена ошибка в бланке!');
+    if (curLvl === 17 && st.err > 1) finishTest(false, 'Больше 1 ошибки!');
   }
 }
 
@@ -607,7 +645,19 @@ function loop(now) {
       danger = Math.max(0, danger - 2.2 * dt);
     }
     if (danger >= 100) finishTest(false, 'Учитель заметил телефон!');
-
+    if (curLvl > 0) {
+      st.t += dt;
+      if (curLvl === 5 && danger >= 25) finishTest(false, 'Риск превысил 25%!');
+      if (curLvl === 7 && charge < 75) finishTest(false, 'Заряд упал ниже 75%!');
+      if (curLvl === 12 && cellUp && holdGlow > 2.5) finishTest(false, 'Телефон был включён дольше 2.5с!');
+      if (curLvl === 13 && danger >= 10) finishTest(false, 'Риск превысил 10%!');
+      if (curLvl === 20 && danger >= 30) finishTest(false, 'Риск превысил 30%!');
+      if (st.limit < 900) {
+        const rem = Math.max(0, st.limit - st.t);
+        document.getElementById('v-task').innerText = `Осталось: ${Math.ceil(rem)}с`;
+        if (rem <= 0) finishTest(false, 'Время вышло!');
+      }
+    }
     const okCnt = myAns.filter((v, i) => v === sol[i]).length;
     document.getElementById('v-prog').innerText = `${okCnt}/${TOTAL}`;
     document.getElementById('f-prog').style.width = `${(okCnt / TOTAL) * 100}%`;
