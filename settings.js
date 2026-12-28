@@ -7,19 +7,18 @@
     localStorage.setItem('exam3d_cfg', JSON.stringify(cfg));
     applyCfg();
   }
-
-  // Кнопка настроек в главном меню
-  const menu = document.getElementById('menu-box');
+  // Кнопка настроек сбоку справа по центру экрана
   const setBtn = document.createElement('button');
   setBtn.className = 'btn btn-d';
-  setBtn.innerText = '⚙️ НАСТРОЙКИ И ПОМОЩЬ';
+  setBtn.innerText = '⚙️';
+  setBtn.style.cssText = 'position:fixed;right:14px;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;font-size:22px;padding:0;border:2px solid #38bdf8;z-index:25;box-shadow:0 4px 12px rgba(0,0,0,.6)';
   setBtn.onclick = () => { modal.style.display = 'flex'; };
-  menu.appendChild(setBtn);
+  document.body.appendChild(setBtn);
 
-  // Модальное окно настроек
+  // Модальное окно настроек поверх всех меню
   const modal = document.createElement('div');
-  modal.style.cssText = 'position:fixed;inset:0;background:rgba(10,14,23,.94);display:none;align-items:center;justify-content:center;z-index:30;padding:14px';
-  modal.innerHTML = `
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(10,14,23,.96);display:none;align-items:center;justify-content:center;z-index:99;padding:14px';
+ modal.innerHTML = `
     <div style="background:#1e293b;border:2px solid #38bdf8;border-radius:14px;padding:16px;max-width:460px;width:100%;max-height:92vh;overflow-y:auto;text-align:left;font-size:13px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <h3 style="color:#38bdf8;font-size:18px">⚙️ НАСТРОЙКИ</h3>
